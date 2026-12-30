@@ -9,5 +9,8 @@ description = "Analyse non commerciale des associations entre actualites et cour
 readme = "README.md"
 requires-python = ">=3.11"
 
+[project.scripts]
+evocrypto = "evocrypto.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
