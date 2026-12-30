@@ -38,6 +38,23 @@ class DataTests(unittest.TestCase):
                 datetime(2024, 1, 1, 1, 0, tzinfo=timezone.utc),
             )
 
+    def test_skips_cryptodatadownload_metadata_line(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "binance_BTCUSDT_1h.csv"
+            path.write_text(
+                "https://www.CryptoDataDownload.com\n"
+                "Unix,Date,Symbol,Open,High,Low,Close,Volume BTC,Volume USDT,tradecount\n"
+                "1704067200000,2024-01-01 00:00:00,BTCUSDT,100,101,99,100,10,20,1\n",
+                encoding="utf-8",
+            )
+            prices = load_prices([path], price_time="start")
+            self.assertEqual(set(prices), {"BTC"})
+            self.assertEqual(prices["BTC"][0].close, 100)
+            self.assertEqual(
+                prices["BTC"][0].timestamp,
+                datetime(2024, 1, 1, 1, 0, tzinfo=timezone.utc),
+            )
+
     def test_normalizes_pair_symbols(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "prices.csv"

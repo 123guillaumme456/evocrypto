@@ -2,6 +2,7 @@ import csv
 import json
 import math
 import re
+from itertools import chain
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -73,6 +74,19 @@ def _infer_symbol(path: Path) -> str | None:
     return None
 
 
+def _is_price_header(line: str) -> bool:
+    try:
+        fields = {
+            field.strip().lower()
+            for field in next(csv.reader([line]), [])
+        }
+    except csv.Error:
+        return False
+    return any(field in fields for field in TIMESTAMP_FIELDS) and any(
+        field in fields for field in CLOSE_FIELDS
+    )
+
+
 def load_prices(
     paths: list[str | Path] | str | Path,
     symbols: set[str] | None = None,
@@ -90,9 +104,14 @@ def load_prices(
         path = Path(path_value)
         inferred_symbol = _infer_symbol(path)
         with path.open(encoding="utf-8-sig", newline="") as handle:
-            reader = csv.DictReader(handle)
-            if reader.fieldnames is None:
-                raise ValueError(f"Fichier de prix vide: {path}")
+            header = None
+            for line in handle:
+                if _is_price_header(line):
+                    header = line
+                    break
+            if header is None:
+                raise ValueError(f"Colonnes timestamp et close requises dans {path}")
+            reader = csv.DictReader(chain([header], handle))
             for row in reader:
                 timestamp_value = _field(row, TIMESTAMP_FIELDS)
                 close_value = _field(row, CLOSE_FIELDS)
